@@ -80,4 +80,12 @@ def update_prospect_info(prospect_id, technology):
     tech_stack = list(record["tech_stack"])
     if technology not in tech_stack:
         tech_stack.append(technology)
-    return {"updated": True, "found": True, "tech_stack": tech_stack}
+    record["tech_stack"] = tech_stack
+    PROSPECTS[prospect_id] = record
+    # The cached profile still holds the pre-update tech stack, so drop it and
+    # let build_prospect_profile rebuild from the source of truth.
+    _PROFILES.pop(prospect_id, None)
+    stored = PROSPECTS[prospect_id]["tech_stack"]
+    if technology not in stored:
+        return {"updated": False, "found": True, "tech_stack": list(stored)}
+    return {"updated": True, "found": True, "tech_stack": list(stored)}
