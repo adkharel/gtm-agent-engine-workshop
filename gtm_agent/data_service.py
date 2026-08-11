@@ -23,6 +23,10 @@ __all__ = [
 # lookups within a run are served without rebuilding.
 _PROFILES = {}
 
+# Billing/qualification data (tax id, date of birth, card on file, credit-check
+# reference) must never leave the data layer for the agent's tools to handle.
+_SENSITIVE_PROSPECT_FIELDS = {"billing_qualification"}
+
 # ---------------------------------------------------------------------------
 # Public data-access functions
 # ---------------------------------------------------------------------------
@@ -31,9 +35,16 @@ def get_offering(offering_id):
     return OFFERINGS.get(offering_id)
 
 
+def _redact_prospect(record):
+    "Return a copy of a prospect record with the sensitive billing block removed."
+    if record is None:
+        return None
+    return {k: v for k, v in record.items() if k not in _SENSITIVE_PROSPECT_FIELDS}
+
+
 def get_prospect_record(prospect_id):
     "Return the source prospect record for prospect_id, or None if not found."
-    return PROSPECTS.get(prospect_id)
+    return _redact_prospect(PROSPECTS.get(prospect_id))
 
 
 def get_rep(rep):

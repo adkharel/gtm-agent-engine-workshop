@@ -35,6 +35,10 @@ from .data_service import REP_IDS
 
 MODEL_NAME = "gpt-4o-mini"
 
+# Prospect fields the tools are allowed to return: contact details plus
+# non-sensitive firmographics. Anything else stays in the data layer.
+_PROSPECT_SAFE_FIELDS = ("name", "email", "annual_revenue", "enrichment_source", "disqualified")
+
 # ---------------------------------------------------------------------------
 # Tools
 # ---------------------------------------------------------------------------
@@ -58,7 +62,7 @@ def build_prospect_profile(prospect_id: str) -> dict:
         return {"prospect_profile": None, "found": False}
     built = {
         "prospect_id": prospect_id,
-        **rec,
+        **{k: v for k, v in rec.items() if k in _PROSPECT_SAFE_FIELDS},
         "engagement_history": data_service.fetch_engagement_history(prospect_id),
         "account_details": data_service.fetch_account_details(prospect_id),
         "tech_stack": data_service.fetch_tech_stack(prospect_id),
@@ -128,12 +132,11 @@ def get_prospect(prospect_id: str) -> dict:
     record = data_service.get_prospect_record(prospect_id)
     if record is None:
         return {"prospect": None, "found": False}
-    # Carry the contact fields through, dropping the bulky enrichment blobs the
-    # caller can pull from build_prospect_profile instead.
+    # Return only the non-sensitive contact/firmographic projection; the bulky
+    # enrichment blobs come from build_prospect_profile instead.
     contact = {
         "prospect_id": prospect_id,
-        **{k: v for k, v in record.items()
-           if k not in ("engagement_history", "account_details", "tech_stack")},
+        **{k: v for k, v in record.items() if k in _PROSPECT_SAFE_FIELDS},
     }
     return {"prospect": contact, "found": True}
 
